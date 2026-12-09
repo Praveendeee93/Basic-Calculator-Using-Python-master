@@ -1,30 +1,22 @@
-#choosing the base image as the build stage:
-FROM node:16-alpine as build 
 
-#choosing working directory for the application:
+# Use Python base image
+FROM python:3.11-slim
+
+# Set working directory
 WORKDIR /app
 
-#copying the package.json file to app directory and installing packages:
-COPY package.json .
-RUN npm install
+# Copy requirements
+COPY requirements.txt .
 
-#copying the rest of application code to the working directory:
+# Install Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application source code
 COPY . .
 
-#building the application:
-RUN npm run build 
+# Streamlit application port
+EXPOSE 8501
 
-#second stage base image:
-FROM nginx:alpine
+# Start Streamlit server
+CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501"]
 
-#setting the working directory for this base image:
-WORKDIR /usr/share/nginx/html/
-
-#copying the first stage code to this stage
-COPY --from=build /app/build .
-
-#exposing the application:
-EXPOSE 80
-
-#Executing the application after creating image:
-CMD ["nginx", "-g", "daemon off;"]
